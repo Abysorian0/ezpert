@@ -1,0 +1,8 @@
+{
+  "name": "ExpertsConnect",
+  "description": "A high-end professional platform for sharing business insights, articles, and exclusive consultation answers with AI-driven tagging and subscription-based access.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
