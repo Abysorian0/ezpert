@@ -74,6 +74,8 @@ const App: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [signupName, setSignupName] = useState('');
 
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
@@ -151,31 +153,49 @@ const App: React.FC = () => {
     }
   }, [paypalLoaded, currentPage, user]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleAuth = (e: React.FormEvent) => {
     e.preventDefault();
-    const adminCreds = ADMIN_CREDENTIALS.find(c => c.email === email && c.password === password);
-    if (adminCreds) {
-      const existing = experts.find(ex => ex.email === email);
-      const newUser = existing || {
-        id: 'admin-' + Math.random().toString(36).substr(2, 4),
-        email,
-        name: email.split('@')[0].toUpperCase(),
-        role: 'admin',
-        followers: 12500,
-        isVerified: true
-      } as User;
-      setUser(newUser);
-      if (!existing) setExperts([...experts, newUser]);
-      setCurrentPage(Page.Admin);
-    } else if (email && password.length >= 6) {
+
+    if (isSignUp) {
+      if (!signupName || !email || password.length < 6) {
+        setLoginError('Please fill in all fields correctly.');
+        return;
+      }
       setUser({
         id: Math.random().toString(36).substr(2, 9),
         email,
-        name: email.split('@')[0],
+        name: signupName,
         role: 'guest',
         followers: 0
       });
       setCurrentPage(Page.Home);
+    } else {
+      const adminCreds = ADMIN_CREDENTIALS.find(c => c.email === email && c.password === password);
+      if (adminCreds) {
+        const existing = experts.find(ex => ex.email === email);
+        const newUser = existing || {
+          id: 'admin-' + Math.random().toString(36).substr(2, 4),
+          email,
+          name: email.split('@')[0].toUpperCase(),
+          role: 'admin',
+          followers: 12500,
+          isVerified: true
+        } as User;
+        setUser(newUser);
+        if (!existing) setExperts([...experts, newUser]);
+        setCurrentPage(Page.Admin);
+      } else if (email && password.length >= 6) {
+        setUser({
+          id: Math.random().toString(36).substr(2, 9),
+          email,
+          name: email.split('@')[0],
+          role: 'guest',
+          followers: 0
+        });
+        setCurrentPage(Page.Home);
+      } else {
+        setLoginError('Invalid credentials or password too short.');
+      }
     }
   };
 
@@ -557,13 +577,30 @@ const App: React.FC = () => {
           <div className="flex justify-center mb-10">
             <div className="w-20 h-20 bg-indigo-600 rounded-[2rem] flex items-center justify-center text-white font-black text-4xl shadow-2xl transform -rotate-6">EC</div>
           </div>
-          <h1 className="text-4xl font-black text-center text-slate-900 mb-2 tracking-tighter">ExpertConnect</h1>
-          <p className="text-slate-400 text-center font-bold uppercase tracking-widest text-[10px] mb-10">Professional Knowledge Network</p>
-          <form onSubmit={handleLogin} className="space-y-6">
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email Address" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Secure Password" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
-            <button className="w-full py-5 bg-indigo-600 text-white rounded-[1.5rem] font-black text-xl hover:bg-indigo-700 shadow-2xl transition-all">Enter Platform</button>
+          <h1 className="text-4xl font-black text-center text-slate-900 mb-2 tracking-tighter">{isSignUp ? 'Join ExpertConnect' : 'ExpertConnect'}</h1>
+          <p className="text-slate-400 text-center font-bold uppercase tracking-widest text-[10px] mb-10">{isSignUp ? 'Create your professional account' : 'Professional Knowledge Network'}</p>
+          <form onSubmit={handleAuth} className="space-y-6">
+            {isSignUp && (
+              <input type="text" value={signupName} onChange={e => setSignupName(e.target.value)} placeholder="Full Name" required className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
+            )}
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email Address" required className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Secure Password" required className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
+            {loginError && <p className="text-rose-500 text-xs font-bold text-center">{loginError}</p>}
+            <button className="w-full py-5 bg-indigo-600 text-white rounded-[1.5rem] font-black text-xl hover:bg-indigo-700 shadow-2xl transition-all">
+              {isSignUp ? 'Create Account' : 'Enter Platform'}
+            </button>
           </form>
+          <div className="mt-8 text-center">
+            <button
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setLoginError('');
+              }}
+              className="text-indigo-600 font-bold text-sm hover:underline"
+            >
+              {isSignUp ? 'Already have an account? Login' : 'New here? Create an account'}
+            </button>
+          </div>
         </div>
       </div>
     );
