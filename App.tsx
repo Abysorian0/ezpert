@@ -86,9 +86,62 @@ const App: React.FC = () => {
   const [expertise, setExpertise] = useState('');
   const [socialLink, setSocialLink] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [paypalLoaded, setPaypalLoaded] = useState(false);
 
   const profileInputRef = useRef<HTMLInputElement>(null);
   const backgroundInputRef = useRef<HTMLInputElement>(null);
+  const paypalButtonRef = useRef<HTMLDivElement>(null);
+
+  // Load PayPal SDK
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = `https://www.paypal.com/sdk/js?client-id=${process.env.PAYPAL_CLIENT_ID}&vault=true&intent=subscription`;
+    script.async = true;
+    script.onload = () => setPaypalLoaded(true);
+    document.body.appendChild(script);
+    
+    return () => {
+      document.body.removeChild(script);
+    };
+  }, []);
+
+  // Render PayPal button when SDK is loaded
+  useEffect(() => {
+    if (paypalLoaded && paypalButtonRef.current && currentPage === Page.Pricing) {
+      // Clear any existing buttons
+      paypalButtonRef.current.innerHTML = '';
+      
+      // @ts-ignore - PayPal SDK is loaded dynamically
+      if (window.paypal) {
+        // @ts-ignore
+        window.paypal.Buttons({
+          style: {
+            shape: 'rect',
+            color: 'black',
+            layout: 'vertical',
+            label: 'subscribe'
+          },
+          createSubscription: function(data: any, actions: any) {
+            return actions.subscription.create({
+              plan_id: 'P-7PA38157KE922504FNGHEDLY'
+            });
+          },
+          onApprove: function(data: any, actions: any) {
+            // Update user role to subscriber
+            if (user) {
+              setUser({...user, role: 'subscriber'});
+              alert(`Subscription successful! ID: ${data.subscriptionID}`);
+              setCurrentPage(Page.Home);
+            }
+          },
+          onError: function(err: any) {
+            console.error('PayPal Subscription Error:', err);
+            alert('There was an error processing your subscription. Please try again.');
+          }
+        }).render(paypalButtonRef.current);
+      }
+    }
+  }, [paypalLoaded, currentPage, user]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -413,7 +466,14 @@ const App: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-                <button onClick={() => {alert("Redirecting to PayPal..."); setUser({...user!, role: 'subscriber'}); setCurrentPage(Page.Home);}} className="w-full py-5 bg-slate-900 text-white rounded-3xl font-black text-lg">Subscribe Now</button>
+                {/* PayPal Subscription Button */}
+                <div ref={paypalButtonRef} className="w-full">
+                  {!paypalLoaded && (
+                    <div className="w-full py-5 bg-slate-200 text-slate-500 rounded-3xl font-black text-lg text-center animate-pulse">
+                      Loading PayPal...
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="bg-indigo-600 p-12 rounded-[3.5rem] shadow-2xl text-white transform scale-110 border-4 border-white/20 flex flex-col relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-bl-[5rem] flex items-center justify-center p-6"><svg className="w-full h-full text-white/40" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg></div>
