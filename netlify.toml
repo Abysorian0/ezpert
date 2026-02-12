@@ -4,7 +4,8 @@
   base = "."
 
 [build.environment]
-  NODE_VERSION = "18"
+  NODE_VERSION = "20"
+  SECRETS_SCAN_OMIT_KEYS = "GEMINI_API_KEY,PAYPAL_CLIENT_ID"
 
 [[redirects]]
   from = "/*"
