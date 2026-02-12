@@ -3,9 +3,15 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { TaggingResult } from "../types";
 
 export const analyzeArticle = async (content: string): Promise<TaggingResult> => {
-  // Use process.env.API_KEY directly as per guidelines
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-  
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || '';
+
+  if (!apiKey) {
+    console.error("Gemini API Key is missing.");
+    return { tags: ["General"], highlights: [] };
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",

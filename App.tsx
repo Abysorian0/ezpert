@@ -70,7 +70,7 @@ const App: React.FC = () => {
     featuredArticleId: '2',
     featuredConsultationId: '1'
   });
-  
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -94,14 +94,22 @@ const App: React.FC = () => {
 
   // Load PayPal SDK
   useEffect(() => {
+    const clientId = process.env.PAYPAL_CLIENT_ID || '';
+    if (!clientId) {
+      console.warn("PayPal Client ID is missing. Subscription features will be disabled.");
+      return;
+    }
+
     const script = document.createElement('script');
-    script.src = `https://www.paypal.com/sdk/js?client-id=${process.env.PAYPAL_CLIENT_ID}&vault=true&intent=subscription`;
+    script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&vault=true&intent=subscription`;
     script.async = true;
     script.onload = () => setPaypalLoaded(true);
     document.body.appendChild(script);
-    
+
     return () => {
-      document.body.removeChild(script);
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
     };
   }, []);
 
@@ -110,7 +118,7 @@ const App: React.FC = () => {
     if (paypalLoaded && paypalButtonRef.current && currentPage === Page.Pricing) {
       // Clear any existing buttons
       paypalButtonRef.current.innerHTML = '';
-      
+
       // @ts-ignore - PayPal SDK is loaded dynamically
       if (window.paypal) {
         // @ts-ignore
@@ -121,20 +129,20 @@ const App: React.FC = () => {
             layout: 'vertical',
             label: 'subscribe'
           },
-          createSubscription: function(data: any, actions: any) {
+          createSubscription: function (data: any, actions: any) {
             return actions.subscription.create({
               plan_id: 'P-7PA38157KE922504FNGHEDLY'
             });
           },
-          onApprove: function(data: any, actions: any) {
+          onApprove: function (data: any, actions: any) {
             // Update user role to subscriber
             if (user) {
-              setUser({...user, role: 'subscriber'});
+              setUser({ ...user, role: 'subscriber' });
               alert(`Subscription successful! ID: ${data.subscriptionID}`);
               setCurrentPage(Page.Home);
             }
           },
-          onError: function(err: any) {
+          onError: function (err: any) {
             console.error('PayPal Subscription Error:', err);
             alert('There was an error processing your subscription. Please try again.');
           }
@@ -206,108 +214,108 @@ const App: React.FC = () => {
       <div className="max-w-5xl mx-auto space-y-10 pb-20">
         {/* Professional Header */}
         <div className="bg-white rounded-[3rem] shadow-xl border border-slate-100 overflow-hidden relative">
-           <div className="h-64 bg-slate-900 relative">
-             {expert.backgroundImageUrl && <img src={expert.backgroundImageUrl} className="w-full h-full object-cover opacity-60" alt="" />}
-             <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent"></div>
-             
-             {/* Dynamic Badge & Verification */}
-             <div className="absolute top-8 right-8 flex space-x-3">
-                {expert.isVerified && (
-                  <div className="bg-indigo-600/90 backdrop-blur-md px-4 py-2 rounded-2xl flex items-center space-x-2 text-white shadow-lg">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
-                    <span className="text-xs font-black uppercase tracking-widest">Verified Expert</span>
-                  </div>
-                )}
-             </div>
+          <div className="h-64 bg-slate-900 relative">
+            {expert.backgroundImageUrl && <img src={expert.backgroundImageUrl} className="w-full h-full object-cover opacity-60" alt="" />}
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent"></div>
 
-             <div className="absolute -bottom-16 left-12 w-40 h-40 rounded-[3rem] bg-white p-2 shadow-2xl ring-8 ring-white overflow-hidden">
-                <img src={expert.profileImageUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${expert.email}`} className="w-full h-full object-cover rounded-[2.5rem]" alt="" />
-             </div>
-           </div>
-
-           <div className="pt-24 pb-12 px-12">
-             <div className="flex justify-between items-start mb-10">
-                <div className="space-y-2">
-                  <h2 className="text-5xl font-black text-slate-900 tracking-tighter">{expert.name}</h2>
-                  <p className="text-xl text-indigo-600 font-bold tracking-tight">{expert.expertiseField || 'Subject Matter Expert'}</p>
-                  <div className="flex items-center space-x-4 pt-2">
-                    {expert.socialLink && (
-                      <a href={expert.socialLink} target="_blank" className="bg-slate-50 p-2 rounded-xl text-slate-400 hover:text-indigo-600 transition-colors">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                      </a>
-                    )}
-                  </div>
+            {/* Dynamic Badge & Verification */}
+            <div className="absolute top-8 right-8 flex space-x-3">
+              {expert.isVerified && (
+                <div className="bg-indigo-600/90 backdrop-blur-md px-4 py-2 rounded-2xl flex items-center space-x-2 text-white shadow-lg">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" /></svg>
+                  <span className="text-xs font-black uppercase tracking-widest">Verified Expert</span>
                 </div>
-                <div className="flex space-x-4">
-                  <button className="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black hover:bg-indigo-700 shadow-xl shadow-indigo-100">Follow Expert</button>
-                  <button className="bg-white border-2 border-slate-100 text-slate-800 px-8 py-4 rounded-2xl font-black hover:bg-slate-50">Contact</button>
-                </div>
-             </div>
+              )}
+            </div>
 
-             {/* Dynamic Sub-Navigation */}
-             <div className="flex border-b border-slate-100 space-x-12">
-                {[
-                  { id: 'bio', label: 'Professional Bio', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
-                  { id: 'articles', label: `Insights (${expertArticles.length})`, icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l4 4v10a2 2 0 01-2 2z' },
-                  { id: 'consultations', label: `Consultations (${expertConsultations.length})`, icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' }
-                ].map(tab => (
-                  <button 
-                    key={tab.id}
-                    onClick={() => setExpertTab(tab.id as any)}
-                    className={`pb-4 text-sm font-black uppercase tracking-widest flex items-center space-x-2 transition-all border-b-2 ${expertTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={tab.icon}/></svg>
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
-             </div>
-           </div>
+            <div className="absolute -bottom-16 left-12 w-40 h-40 rounded-[3rem] bg-white p-2 shadow-2xl ring-8 ring-white overflow-hidden">
+              <img src={expert.profileImageUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${expert.email}`} className="w-full h-full object-cover rounded-[2.5rem]" alt="" />
+            </div>
+          </div>
+
+          <div className="pt-24 pb-12 px-12">
+            <div className="flex justify-between items-start mb-10">
+              <div className="space-y-2">
+                <h2 className="text-5xl font-black text-slate-900 tracking-tighter">{expert.name}</h2>
+                <p className="text-xl text-indigo-600 font-bold tracking-tight">{expert.expertiseField || 'Subject Matter Expert'}</p>
+                <div className="flex items-center space-x-4 pt-2">
+                  {expert.socialLink && (
+                    <a href={expert.socialLink} target="_blank" className="bg-slate-50 p-2 rounded-xl text-slate-400 hover:text-indigo-600 transition-colors">
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" /></svg>
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div className="flex space-x-4">
+                <button className="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black hover:bg-indigo-700 shadow-xl shadow-indigo-100">Follow Expert</button>
+                <button className="bg-white border-2 border-slate-100 text-slate-800 px-8 py-4 rounded-2xl font-black hover:bg-slate-50">Contact</button>
+              </div>
+            </div>
+
+            {/* Dynamic Sub-Navigation */}
+            <div className="flex border-b border-slate-100 space-x-12">
+              {[
+                { id: 'bio', label: 'Professional Bio', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+                { id: 'articles', label: `Insights (${expertArticles.length})`, icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l4 4v10a2 2 0 01-2 2z' },
+                { id: 'consultations', label: `Consultations (${expertConsultations.length})`, icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setExpertTab(tab.id as any)}
+                  className={`pb-4 text-sm font-black uppercase tracking-widest flex items-center space-x-2 transition-all border-b-2 ${expertTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={tab.icon} /></svg>
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Dynamic Tab Content */}
         <div className="animate-in fade-in duration-500">
-           {expertTab === 'bio' && (
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-                <div className="md:col-span-2 space-y-8">
-                   <section className="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
-                      <h3 className="text-xl font-black mb-6 text-slate-800 uppercase tracking-widest">Expertise Summary</h3>
-                      <p className="text-slate-600 leading-relaxed text-lg">
-                        As a verified professional in <strong>{expert.expertiseField}</strong>, {expert.name} brings over a decade of field-tested experience to ExpertConnect. 
-                        Their work focuses on practical operational benchmarks, moving beyond theory into the actual complexities of high-stakes business distribution and logistics management.
-                      </p>
-                   </section>
+          {expertTab === 'bio' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+              <div className="md:col-span-2 space-y-8">
+                <section className="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                  <h3 className="text-xl font-black mb-6 text-slate-800 uppercase tracking-widest">Expertise Summary</h3>
+                  <p className="text-slate-600 leading-relaxed text-lg">
+                    As a verified professional in <strong>{expert.expertiseField}</strong>, {expert.name} brings over a decade of field-tested experience to ExpertConnect.
+                    Their work focuses on practical operational benchmarks, moving beyond theory into the actual complexities of high-stakes business distribution and logistics management.
+                  </p>
+                </section>
+              </div>
+              <div className="space-y-8">
+                <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-2xl">
+                  <h3 className="text-sm font-black uppercase tracking-widest mb-6 opacity-60">Verification Status</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-3 bg-white/10 p-4 rounded-2xl">
+                      <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center text-white"><svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" /></svg></div>
+                      <div><p className="text-xs font-black uppercase">Identity</p><p className="text-xs font-medium text-slate-400">Verfied via Valid ID</p></div>
+                    </div>
+                    <div className="flex items-center space-x-3 bg-white/10 p-4 rounded-2xl">
+                      <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-white"><svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" /></svg></div>
+                      <div><p className="text-xs font-black uppercase">Social Link</p><p className="text-xs font-medium text-slate-400">Professional Profile Matched</p></div>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-8">
-                   <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-2xl">
-                      <h3 className="text-sm font-black uppercase tracking-widest mb-6 opacity-60">Verification Status</h3>
-                      <div className="space-y-4">
-                         <div className="flex items-center space-x-3 bg-white/10 p-4 rounded-2xl">
-                            <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center text-white"><svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg></div>
-                            <div><p className="text-xs font-black uppercase">Identity</p><p className="text-xs font-medium text-slate-400">Verfied via Valid ID</p></div>
-                         </div>
-                         <div className="flex items-center space-x-3 bg-white/10 p-4 rounded-2xl">
-                            <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-white"><svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></div>
-                            <div><p className="text-xs font-black uppercase">Social Link</p><p className="text-xs font-medium text-slate-400">Professional Profile Matched</p></div>
-                         </div>
-                      </div>
-                   </div>
-                </div>
-             </div>
-           )}
+              </div>
+            </div>
+          )}
 
-           {expertTab === 'articles' && (
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {expertArticles.map(a => <ArticleCard key={a.id} article={a} onLike={()=>{}} onHeart={()=>{}} onAuthorClick={handleAuthorClick} />)}
-                {expertArticles.length === 0 && <p className="text-center py-20 text-slate-400 font-bold col-span-full">No articles published yet.</p>}
-             </div>
-           )}
+          {expertTab === 'articles' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {expertArticles.map(a => <ArticleCard key={a.id} article={a} onLike={() => { }} onHeart={() => { }} onAuthorClick={handleAuthorClick} />)}
+              {expertArticles.length === 0 && <p className="text-center py-20 text-slate-400 font-bold col-span-full">No articles published yet.</p>}
+            </div>
+          )}
 
-           {expertTab === 'consultations' && (
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {expertConsultations.map(a => <ArticleCard key={a.id} article={a} onLike={()=>{}} onHeart={()=>{}} onAuthorClick={handleAuthorClick} isLocked={!isSubscriberLevel(user)} />)}
-                {expertConsultations.length === 0 && <p className="text-center py-20 text-slate-400 font-bold col-span-full">No archived consultations yet.</p>}
-             </div>
-           )}
+          {expertTab === 'consultations' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {expertConsultations.map(a => <ArticleCard key={a.id} article={a} onLike={() => { }} onHeart={() => { }} onAuthorClick={handleAuthorClick} isLocked={!isSubscriberLevel(user)} />)}
+              {expertConsultations.length === 0 && <p className="text-center py-20 text-slate-400 font-bold col-span-full">No archived consultations yet.</p>}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -361,13 +369,13 @@ const App: React.FC = () => {
             <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-8">Professional Network Insights</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {articles.map(art => (
-                <ArticleCard 
-                  key={art.id} 
-                  article={art} 
-                  onLike={() => {}} 
-                  onHeart={() => {}} 
-                  onAuthorClick={handleAuthorClick} 
-                  isLocked={art.isConsultation && !isSubscriberLevel(user)} 
+                <ArticleCard
+                  key={art.id}
+                  article={art}
+                  onLike={() => { }}
+                  onHeart={() => { }}
+                  onAuthorClick={handleAuthorClick}
+                  isLocked={art.isConsultation && !isSubscriberLevel(user)}
                 />
               ))}
             </div>
@@ -380,13 +388,13 @@ const App: React.FC = () => {
             <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-8 text-center">Field-Tested Consultations</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {articles.filter(a => a.isConsultation).map(art => (
-                <ArticleCard 
-                  key={art.id} 
-                  article={art} 
-                  onLike={() => {}} 
-                  onHeart={() => {}} 
-                  onAuthorClick={handleAuthorClick} 
-                  isLocked={!isSubscriberLevel(user)} 
+                <ArticleCard
+                  key={art.id}
+                  article={art}
+                  onLike={() => { }}
+                  onHeart={() => { }}
+                  onAuthorClick={handleAuthorClick}
+                  isLocked={!isSubscriberLevel(user)}
                 />
               ))}
             </div>
@@ -404,46 +412,46 @@ const App: React.FC = () => {
         return (
           <div className="max-w-3xl mx-auto py-12 px-6">
             <div className="bg-white p-12 rounded-[3.5rem] shadow-2xl border border-slate-100">
-               <h2 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">Expert Certification Hub</h2>
-               <p className="text-slate-500 mb-10 font-medium">To maintain professional integrity, all Experts must be verified.</p>
-               
-               <form onSubmit={handleExpertSubmit} className="space-y-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Legal Name</label>
-                      <input value={expertName} onChange={e => setExpertName(e.target.value)} required placeholder="As shown on ID" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Core Field of Expertise</label>
-                      <input value={expertise} onChange={e => setExpertise(e.target.value)} required placeholder="e.g. LPG Logistics" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
-                    </div>
+              <h2 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">Expert Certification Hub</h2>
+              <p className="text-slate-500 mb-10 font-medium">To maintain professional integrity, all Experts must be verified.</p>
+
+              <form onSubmit={handleExpertSubmit} className="space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Legal Name</label>
+                    <input value={expertName} onChange={e => setExpertName(e.target.value)} required placeholder="As shown on ID" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Social Media Verification Link (e.g. LinkedIn)</label>
-                    <input value={socialLink} onChange={e => setSocialLink(e.target.value)} required placeholder="https://linkedin.com/in/..." className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Core Field of Expertise</label>
+                    <input value={expertise} onChange={e => setExpertise(e.target.value)} required placeholder="e.g. LPG Logistics" className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Identity Document (PDF/JPG)</label>
-                    <div className="relative h-32 border-2 border-dashed border-slate-200 rounded-[1.5rem] bg-slate-50 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-400 transition-colors">
-                        <input type="file" required className="absolute inset-0 opacity-0 cursor-pointer" />
-                        <svg className="w-8 h-8 text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <p className="text-xs font-bold text-slate-500">Upload Valid ID for Verification</p>
-                    </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Social Media Verification Link (e.g. LinkedIn)</label>
+                  <input value={socialLink} onChange={e => setSocialLink(e.target.value)} required placeholder="https://linkedin.com/in/..." className="w-full p-5 rounded-[1.5rem] bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-medium transition-all" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Identity Document (PDF/JPG)</label>
+                  <div className="relative h-32 border-2 border-dashed border-slate-200 rounded-[1.5rem] bg-slate-50 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-400 transition-colors">
+                    <input type="file" required className="absolute inset-0 opacity-0 cursor-pointer" />
+                    <svg className="w-8 h-8 text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <p className="text-xs font-bold text-slate-500">Upload Valid ID for Verification</p>
                   </div>
-                  <div className="p-8 bg-slate-50 rounded-[2.5rem] border border-slate-200 space-y-4">
-                    <h4 className="text-sm font-black uppercase tracking-widest text-slate-800">Expert IP & Liability Agreement</h4>
-                    <div className="text-xs text-slate-500 h-40 overflow-y-auto pr-2 space-y-4 leading-relaxed custom-scrollbar">
-                      <p><strong>1. Original Work</strong>: The Expert warrants that all content shared, specifically "Actual Tested Concepts," is their proprietary knowledge or used with explicit authorization.</p>
-                      <p><strong>2. Anti-Piracy</strong>: ExpertConnect operates a zero-tolerance policy for Intellectual Property theft. Violations result in immediate termination and potential legal action.</p>
-                      <p><strong>3. Content Authenticity</strong>: Contributions must reflect real-world business outcomes. Theoretical plagiarism is prohibited.</p>
-                    </div>
-                    <label className="flex items-center space-x-3 cursor-pointer select-none">
-                      <input type="checkbox" checked={agreedToTerms} onChange={e => setAgreedToTerms(e.target.checked)} required className="w-6 h-6 rounded-lg text-indigo-600 border-slate-300" />
-                      <span className="text-[11px] font-bold text-slate-700">I solemnly declare the authenticity of my expertise and agree to the Professional Hub Terms.</span>
-                    </label>
+                </div>
+                <div className="p-8 bg-slate-50 rounded-[2.5rem] border border-slate-200 space-y-4">
+                  <h4 className="text-sm font-black uppercase tracking-widest text-slate-800">Expert IP & Liability Agreement</h4>
+                  <div className="text-xs text-slate-500 h-40 overflow-y-auto pr-2 space-y-4 leading-relaxed custom-scrollbar">
+                    <p><strong>1. Original Work</strong>: The Expert warrants that all content shared, specifically "Actual Tested Concepts," is their proprietary knowledge or used with explicit authorization.</p>
+                    <p><strong>2. Anti-Piracy</strong>: ExpertConnect operates a zero-tolerance policy for Intellectual Property theft. Violations result in immediate termination and potential legal action.</p>
+                    <p><strong>3. Content Authenticity</strong>: Contributions must reflect real-world business outcomes. Theoretical plagiarism is prohibited.</p>
                   </div>
-                  <button type="submit" className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-xl hover:bg-indigo-700 shadow-2xl transition-all shadow-indigo-100">Verify & Become Expert</button>
-               </form>
+                  <label className="flex items-center space-x-3 cursor-pointer select-none">
+                    <input type="checkbox" checked={agreedToTerms} onChange={e => setAgreedToTerms(e.target.checked)} required className="w-6 h-6 rounded-lg text-indigo-600 border-slate-300" />
+                    <span className="text-[11px] font-bold text-slate-700">I solemnly declare the authenticity of my expertise and agree to the Professional Hub Terms.</span>
+                  </label>
+                </div>
+                <button type="submit" className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-xl hover:bg-indigo-700 shadow-2xl transition-all shadow-indigo-100">Verify & Become Expert</button>
+              </form>
             </div>
           </div>
         );
@@ -462,7 +470,7 @@ const App: React.FC = () => {
                 <ul className="space-y-5 mb-12 flex-1">
                   {['Full Consultation Access', 'Expert Follow Capability', 'Priority Q&A Sessions'].map(f => (
                     <li key={f} className="flex items-center text-slate-600 font-bold text-sm">
-                      <svg className="w-5 h-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"/></svg>{f}
+                      <svg className="w-5 h-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>{f}
                     </li>
                   ))}
                 </ul>
@@ -476,13 +484,13 @@ const App: React.FC = () => {
                 </div>
               </div>
               <div className="bg-indigo-600 p-12 rounded-[3.5rem] shadow-2xl text-white transform scale-110 border-4 border-white/20 flex flex-col relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-bl-[5rem] flex items-center justify-center p-6"><svg className="w-full h-full text-white/40" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-bl-[5rem] flex items-center justify-center p-6"><svg className="w-full h-full text-white/40" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg></div>
                 <h3 className="text-2xl font-black mb-2">Verified Expert Hub</h3>
                 <div className="text-5xl font-black mb-10">$49.99<span className="text-base opacity-60 font-bold ml-1">/mo</span></div>
                 <ul className="space-y-5 mb-12 flex-1">
                   {['Dedicated Expert Profile Page', 'Publish Premium Consultations', 'Intellectual Property Protection', 'Identity Verification Badge'].map(f => (
                     <li key={f} className="flex items-center font-bold text-sm">
-                      <svg className="w-5 h-5 text-indigo-300 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"/></svg>{f}
+                      <svg className="w-5 h-5 text-indigo-300 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>{f}
                     </li>
                   ))}
                 </ul>
@@ -502,12 +510,12 @@ const App: React.FC = () => {
                 <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Insight Headline" className="w-full p-5 rounded-2xl bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none font-bold" />
                 <textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Professional content and data..." rows={6} className="w-full p-5 rounded-2xl bg-slate-50 border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-600 outline-none" />
                 <div className="flex items-center space-x-4 bg-slate-50 p-6 rounded-2xl border border-dashed border-slate-200">
-                   <input type="file" onChange={handleFileUpload} className="text-xs font-black uppercase text-slate-400" />
-                   {mediaUrl && <div className="w-16 h-16 rounded-xl bg-slate-200 overflow-hidden"><img src={mediaUrl} className="w-full h-full object-cover" /></div>}
+                  <input type="file" onChange={handleFileUpload} className="text-xs font-black uppercase text-slate-400" />
+                  {mediaUrl && <div className="w-16 h-16 rounded-xl bg-slate-200 overflow-hidden"><img src={mediaUrl} className="w-full h-full object-cover" /></div>}
                 </div>
                 <label className="flex items-center space-x-3 p-4 bg-slate-50 rounded-2xl border cursor-pointer">
-                   <input type="checkbox" checked={isConsultation} onChange={e => setIsConsultation(e.target.checked)} className="w-6 h-6 rounded text-indigo-600" />
-                   <span className="text-sm font-black uppercase tracking-widest text-slate-600">Premium Consultation Listing</span>
+                  <input type="checkbox" checked={isConsultation} onChange={e => setIsConsultation(e.target.checked)} className="w-6 h-6 rounded text-indigo-600" />
+                  <span className="text-sm font-black uppercase tracking-widest text-slate-600">Premium Consultation Listing</span>
                 </label>
                 <button onClick={handlePostArticle} disabled={isAnalyzing} className="w-full py-5 bg-indigo-600 text-white rounded-[1.5rem] font-black text-xl">
                   {isAnalyzing ? "Processing..." : "Deploy to Network"}
@@ -521,8 +529,8 @@ const App: React.FC = () => {
         return (
           <div className="max-w-4xl mx-auto py-10">
             <div className="bg-white p-16 rounded-[4rem] shadow-sm border border-slate-100">
-               <h2 className="text-6xl font-black text-slate-900 mb-10 tracking-tighter">Beyond Theory.</h2>
-               <p className="text-slate-600 text-xl leading-relaxed font-medium">ExpertConnect provides direct access to the "Actual Concepts" of business logistics. Our verified network of experts bridge the gap between classroom models and boardroom reality.</p>
+              <h2 className="text-6xl font-black text-slate-900 mb-10 tracking-tighter">Beyond Theory.</h2>
+              <p className="text-slate-600 text-xl leading-relaxed font-medium">ExpertConnect provides direct access to the "Actual Concepts" of business logistics. Our verified network of experts bridge the gap between classroom models and boardroom reality.</p>
             </div>
           </div>
         );
@@ -567,12 +575,12 @@ const App: React.FC = () => {
       <main className="ml-64 p-12 min-h-screen">
         <header className="flex justify-between items-center mb-16 bg-white/60 backdrop-blur-xl p-6 px-10 rounded-[2.5rem] border border-white shadow-xl sticky top-10 z-10 ring-1 ring-slate-100">
           <div className="flex items-center space-x-12">
-             <div className="flex flex-col">
-               <span className="text-3xl font-black text-slate-900 tracking-tighter">{followersCount.toLocaleString()}</span>
-               <span className="text-[10px] font-black text-indigo-500 uppercase tracking-widest">Global Reach</span>
-             </div>
-             <div className="h-10 w-px bg-slate-100"></div>
-             <button onClick={() => setFollowersCount(prev => prev + 1)} className="bg-slate-900 text-white px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-slate-100">Grow Network</button>
+            <div className="flex flex-col">
+              <span className="text-3xl font-black text-slate-900 tracking-tighter">{followersCount.toLocaleString()}</span>
+              <span className="text-[10px] font-black text-indigo-500 uppercase tracking-widest">Global Reach</span>
+            </div>
+            <div className="h-10 w-px bg-slate-100"></div>
+            <button onClick={() => setFollowersCount(prev => prev + 1)} className="bg-slate-900 text-white px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-slate-100">Grow Network</button>
           </div>
           <div className="flex items-center space-x-8">
             <div className="text-right cursor-pointer" onClick={() => setCurrentPage(Page.Profile)}>
@@ -586,7 +594,7 @@ const App: React.FC = () => {
           </div>
         </header>
         <div className="animate-in fade-in slide-in-from-bottom-8 duration-1000">
-           {renderContent()}
+          {renderContent()}
         </div>
       </main>
     </div>
